@@ -100,7 +100,7 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const vnd=n=>Math.round(+n||0).toLocaleString('vi-VN');
 const XN=()=>ST.xn.length?ST.xn:[];const xnMap=()=>Object.fromEntries(XN().map(x=>[x.ma,x]));
-const giaBang=(x,b)=>{x=x||{};if(b==='bs')return x.giabs;if(b==='dk'&&x.giadk!==''&&x.giadk!==undefined)return x.giadk;return x.giany};
+const giaBang=(x,b)=>{x=x||{};if(b==='bs')return x.giabs;if(b==='dk')return x.giadk!==''&&x.giadk!==undefined?x.giadk:Math.round((+x.giany||0)*2.5);return x.giany};
 const tenXn=m=>(xnMap()[m]||{ten:m}).ten;
 const dot=()=>ST.dots.find(d=>d.id===DOT);const pkgOf=d=>JSON.parse(d.pkg||'[]');const giaOf=d=>JSON.parse(d.gia||'{}');
 function sync(t,on){$('sync').textContent=t;$('sync').className=on?'on':'off'}
