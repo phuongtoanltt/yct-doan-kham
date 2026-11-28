@@ -93,7 +93,7 @@ dialog{border:0;border-radius:12px;max-width:720px;width:94%}dialog::backdrop{ba
 <script src="danhmuc.js"></script><script src="giaxn.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const C=JSON.parse(localStorage.getItem('yct_doan_cfg')||'{}');C.pin=sessionStorage.getItem('yct_doan_pin')||'';
+const C=JSON.parse(localStorage.getItem('yct_doan_cfg')||'{}');C.pin=sessionStorage.getItem('yct_doan_pin')||'';if(!C.url)C.url='https://script.google.com/macros/s/AKfycbwAcjKGDXChV5uhtOprCckt7Els2gTzeKxJizs2mO0v9GxAvlhDmjqolwkt7pRAi9dJHw/exec';
 let ST={dots:[],mau:[],xn:[],bodem:{}},ME=null,DOT=localStorage.getItem('yct_doan_dot')||'',cur=[],pkgEdit=[],giaEdit={},editId='',busy=false,pendingReq=null;
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/\s+/g,' ').trim();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
