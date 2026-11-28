@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhập mẫu đoàn khám - YCT Diagnostic</title><link rel="icon" href="logo.png">
+<style>
+:root{--teal:#00a693;--teal2:#00796b;--navy:#003b71;--red:#b5121b;--bg:#f2f7f7;--bd:#d3e3e1}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:#13283b}
+header{background:#fff;border-bottom:4px solid var(--teal);padding:10px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.brand{display:flex;align-items:center;gap:14px}.brand img{height:52px}.brand h1{margin:0;font-size:22px;color:var(--navy)}.brand small{color:var(--teal2);font-weight:600}
+main{max-width:1300px;margin:auto;padding:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:#fff;border:1px solid var(--bd);border-left:5px solid var(--teal);border-radius:10px;padding:12px;color:var(--navy)}
+.stat b{display:block;font-size:28px;color:var(--teal2)}
+.card{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:14px}.card h2{margin:0 0 10px;font-size:16px;color:var(--navy)}
+form,.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+label{font-size:12px;color:#4a5f6e;display:flex;flex-direction:column;gap:4px}
+input,select{padding:8px;border:1px solid var(--bd);border-radius:6px;font-size:14px;font-family:inherit}
+input:focus,select:focus{outline:2px solid var(--teal);border-color:var(--teal);background:#fffbe0}
+button{padding:8px 14px;border:0;border-radius:6px;background:var(--teal);color:#fff;font-size:14px;cursor:pointer}
+button:hover{background:var(--teal2)}button.sec{background:#e3eff0;color:var(--navy)}button.navy{background:var(--navy)}button.del{background:var(--red)}
+button:disabled{opacity:.5;cursor:wait}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
+th{background:var(--navy);color:#fff;position:sticky;top:0}tr:hover td{background:#f5fbfa}.wrap{overflow:auto;max-height:60vh}
+.chips{display:flex;flex-wrap:wrap;gap:4px;grid-column:1/-1}.chip{background:#d4f5ea;color:var(--navy);padding:3px 8px;border-radius:12px;font-size:13px}
+.chip em{font-style:normal;font-size:11px;color:var(--teal2);margin-right:4px}.chip i{cursor:pointer;color:var(--red);font-style:normal;margin-left:6px}
+.code{font-family:monospace;font-weight:700;color:var(--teal2);font-size:15px}.money{text-align:right;white-space:nowrap}
+#last{font-family:monospace}#dup{color:var(--red);font-weight:600}
+#sync{font-size:12px;padding:3px 10px;border-radius:12px;background:#eee}#sync.on{background:#d4f5ea;color:var(--teal2)}#sync.off{background:#fde2e2;color:var(--red)}
+body:not(.r-quanly) .ql{display:none!important}body.r-xem .nhap{display:none!important}
+dialog{border:0;border-radius:12px;max-width:720px;width:94%}dialog::backdrop{background:#0006}dialog p{font-size:13px;line-height:1.5}
+#login{max-width:340px;text-align:center}#login input{font-size:24px;text-align:center;letter-spacing:6px;width:100%}
+</style></head><body>
+<header><div class="brand"><img src="logo.png" alt="YCT Diagnostic"><div><h1>Nhập mẫu đoàn khám</h1><small id="dinfo">Chưa chọn đợt khám</small></div></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+<span id="who" style="font-weight:600;color:var(--navy)"></span><span id="sync">Chưa kết nối</span>
+<select id="dotSel" onchange="pickDot(this.value)"></select>
+<button class="sec" onclick="load()">Tải lại</button>
+<button class="navy ql" onclick="openDot(true)">+ Đợt mới</button>
+<button class="navy ql" onclick="openDot(false)">Sửa đợt</button>
+<button class="ql" onclick="exportLIS()">Xuất Excel cho LIS</button><button class="sec ql" onclick="suaMaLIS()">Mã cột LIS</button>
+<button class="sec ql" onclick="exportTien()">Xuất bảng tiền</button>
+<button class="del ql" onclick="dongDot()">Kết thúc đợt</button>
+<button class="sec" onclick="$('cfg').showModal()">Cài đặt</button>
+<button class="sec" onclick="logout()">Đăng xuất</button></div></header>
+<main>
+<div class="card ql" id="seedBox" style="display:none;border-color:var(--red)"><h2>Máy chủ chưa có danh mục xét nghiệm</h2><p>Nạp danh mục 297 xét nghiệm kèm giá niêm yết và giá bác sĩ theo file Master YCT lên Google Sheet (làm một lần).</p><button onclick="seedXn()">Nạp danh mục và giá YCT</button></div>
+<div class="stats"><div class="stat">Đã nhận<b id="sN">0</b></div><div class="stat">Code kế tiếp<b id="sNext">-</b></div><div class="stat">Tổng xét nghiệm<b id="sT">0</b></div><div class="stat">Tổng tiền<b id="sM">0</b></div><div class="stat">Code vừa cấp<b id="last">-</b></div></div>
+
+<div class="card nhap"><h2>Nhận mẫu <span id="dup"></span></h2><form id="f" onsubmit="event.preventDefault();addPerson()">
+<label>Họ tên *<input id="ten" required oninput="checkDup()"></label>
+<label>Năm sinh *<input id="ns" required type="number" min="1900" max="2100" oninput="checkDup()"></label>
+<label>Giới *<select id="gioi" required><option value="">-- chọn --</option><option>Nam</option><option>Nữ</option></select></label>
+<label>SĐT<input id="sdt"></label>
+<label>Mã NV / CCCD<input id="mnv"></label>
+<label>Bộ phận<input id="bp"></label>
+<label>Thêm/bỏ xét nghiệm (gõ mã hoặc tên, Enter)<input id="xnin" list="xnl"></label>
+<div class="chips" id="chips"></div>
+<div style="grid-column:1/-1;font-weight:600;color:var(--navy)">Thành tiền: <span id="fTien">0</span> đ</div>
+<div style="display:flex;gap:8px;align-items:end"><button id="btnSave">Lưu và cấp code (F2)</button><button type="button" class="sec" onclick="resetF()">Người mới (Esc)</button></div>
+</form><datalist id="xnl"></datalist></div>
+
+<div class="card"><div class="bar"><label>Tìm<input id="q" placeholder="Code, tên, XN, người nhập..." oninput="render()"></label></div>
+<div class="wrap"><table><thead><tr><th>Code</th><th>Giờ</th><th>Họ tên</th><th>NS</th><th>Giới</th><th>Bộ phận</th><th>Xét nghiệm</th><th class="money">Thành tiền</th><th>Người nhập</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></div>
+</main>
+
+<dialog id="dotD"><h2 style="color:var(--navy);margin-top:0" id="dotT">Đợt khám</h2>
+<div class="grid">
+<label>Đơn vị / đoàn *<input id="cDv" list="dvl" onchange="giaEdit={};drawPkg()"></label>
+<label>Ngày khám *<input id="cDate" type="date"></label>
+<label>Bảng giá<select id="cBang" onchange="giaEdit={};drawPkg()"><option value="ny">Giá niêm yết</option><option value="bs">Giá bác sĩ</option></select></label>
+<label>Giá trọn gói / người (trống = cộng đơn giá)<input id="cGoi" type="number" min="0" step="1000"></label></div>
+<datalist id="dvl"></datalist>
+<label style="margin-top:10px">Gói mặc định (gõ mã hoặc tên, Enter)<input id="cXn" list="xnl"></label>
+<div class="chips" id="cChips" style="margin-top:8px"></div>
+<p>Đơn giá từng xét nghiệm trong đợt (sửa nếu đoàn có giá thỏa thuận). Xét nghiệm thêm ngoài gói tính theo bảng giá đã chọn.</p><div id="cGia" class="grid"></div>
+<h3 style="color:var(--navy);font-size:15px">Bộ đếm code</h3>
+<p>Code = 2 số năm + 4 số thứ tự, máy chủ tự cấp và nối tiếp giữa các đợt trong năm, không trùng giữa các máy. Chỉ chỉnh khi cần nối tiếp số đang có trong LIS.</p>
+<div class="grid"><label>Số thứ tự đã dùng của năm <span id="cNam"></span><input id="cDem" type="number" min="0" max="9999"></label><div style="display:flex;align-items:end"><button class="sec" onclick="setDem()">Lưu bộ đếm</button></div></div>
+<div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end"><button class="sec" onclick="$('dotD').close()">Đóng</button><button onclick="saveDot()">Lưu đợt</button></div></dialog>
+
+<dialog id="cfg"><h2 style="color:var(--navy);margin-top:0">Kết nối máy chủ</h2>
+<p>Dán link Web app của Google Apps Script (dạng <code>https://script.google.com/macros/s/.../exec</code>). Mỗi máy nhập một lần.</p>
+<label>Link Web app<input id="cu"></label><br><label>Mã bí mật (nếu có đặt KEY trong Code.gs)<input id="ck"></label>
+<div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end"><button class="sec" onclick="$('cfg').close()">Đóng</button><button onclick="saveCfg()">Lưu và kết nối</button></div></dialog>
+
+<dialog id="login"><img src="logo.png" alt="YCT" style="height:56px"><h2 style="color:var(--navy)">Đăng nhập</h2><p>Nhập mã PIN của bạn</p>
+<form onsubmit="event.preventDefault();doLogin()"><input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required>
+<p id="loginerr" style="color:var(--red);min-height:1em"></p><button style="width:100%">Vào app</button></form>
+<p><a href="#" onclick="$('cfg').showModal();return false">Cài đặt kết nối</a></p></dialog>
+
+<script>(function(){function mem(){var d={};return{getItem:function(k){return k in d?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}
+['localStorage','sessionStorage'].forEach(function(n){var ok=false;try{var s=window[n];s.setItem('_t','1');s.removeItem('_t');ok=true}catch(e){}if(!ok){try{Object.defineProperty(window,n,{value:mem(),configurable:true})}catch(e){}}})})();</script>
+<script src="danhmuc.js"></script><script src="giaxn.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const C=JSON.parse(localStorage.getItem('yct_doan_cfg')||'{}');C.pin=sessionStorage.getItem('yct_doan_pin')||'';
+let ST={dots:[],mau:[],xn:[],bodem:{}},ME=null,DOT=localStorage.getItem('yct_doan_dot')||'',cur=[],pkgEdit=[],giaEdit={},editId='',busy=false,pendingReq=null;
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/\s+/g,' ').trim();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const vnd=n=>Math.round(+n||0).toLocaleString('vi-VN');
+const XN=()=>ST.xn.length?ST.xn:[];const xnMap=()=>Object.fromEntries(XN().map(x=>[x.ma,x]));
+const tenXn=m=>(xnMap()[m]||{ten:m}).ten;
+const dot=()=>ST.dots.find(d=>d.id===DOT);const pkgOf=d=>JSON.parse(d.pkg||'[]');const giaOf=d=>JSON.parse(d.gia||'{}');
+function sync(t,on){$('sync').textContent=t;$('sync').className=on?'on':'off'}
+async function api(body){if(!C.url)throw new Error('Chưa cài link máy chủ');
+ const r=body?await fetch(C.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,key:C.key,pin:C.pin})})
+  :await fetch(C.url+'?key='+encodeURIComponent(C.key||'')+'&pin='+encodeURIComponent(C.pin||'')+'&t='+Date.now());
+ const j=await r.json();if(j.auth){logout(j.err);throw new Error(j.err)}
+ if(j.dots){ST=j;ME=j.user;applyRole();fillLists();render()}
+ if(!j.ok)throw new Error(j.err);return j}
+async function load(){try{sync('Đang tải...',true);await api();sync('Đã kết nối',true)}catch(e){sync('Mất kết nối',false);if(C.pin)alert(e.message)}}
+function applyRole(){document.body.className=ME?'r-'+ME.vaitro:'';$('who').textContent=ME?ME.ten+' ('+ME.tenVai+')':'';$('seedBox').style.display=ME&&ME.vaitro==='quanly'&&!ST.xn.length?'':'none'}
+function fillLists(){$('xnl').innerHTML=XN().map(x=>`<option value="${esc(x.ma)}">${esc(x.ten)}</option>`).join('');
+ $('dvl').innerHTML=((window.DM_MAC_DINH||{}).dv||[]).map(x=>`<option value="${esc(x.ten)}">${esc(x.ma)}</option>`).join('');
+ if(!dot()){DOT=(ST.dots[ST.dots.length-1]||{}).id||''}
+ $('dotSel').innerHTML=ST.dots.length?ST.dots.map(d=>`<option value="${d.id}" ${d.id===DOT?'selected':''}>${esc(d.dv)} - ${d.ngay.split('-').reverse().join('/')}</option>`).join(''):'<option value="">Chưa có đợt mở</option>';
+ if(!cur.length||!$('ten').value)resetF(true)}
+function pickDot(id){DOT=id;localStorage.setItem('yct_doan_dot',id);resetF();render()}
+async function doLogin(){C.pin=$('pin').value.trim();sessionStorage.setItem('yct_doan_pin',C.pin);$('loginerr').textContent='';
+ try{await api();$('login').close();sync('Đã kết nối',true);if(ME.vaitro==='quanly'&&ST.xn.length&&!ST.dots.length)openDot(true)}catch(e){let m=e.message||'';if(/fetch|Load failed|NetworkError/i.test(m))m='Không gọi được máy chủ: kiểm tra mạng và link /exec trong Cài đặt (bánh răng).';else if(/JSON|Unexpected token/i.test(m))m='Link máy chủ sai hoặc chưa cấp quyền "Bất kỳ ai" khi Deploy.';$('loginerr').textContent=m}}
+function logout(msg){C.pin='';sessionStorage.removeItem('yct_doan_pin');ME=null;applyRole();$('pin').value='';$('loginerr').textContent=typeof msg==='string'?msg:'';if(!$('login').open)$('login').showModal()}
+function saveCfg(){C.url=$('cu').value.trim();C.key=$('ck').value.trim();localStorage.setItem('yct_doan_cfg',JSON.stringify({url:C.url,key:C.key}));$('cfg').close();if(C.pin)load();else if(!$('login').open)$('login').showModal()}
+// ---- giá (giống máy chủ, chỉ để xem trước; số chính thức do máy chủ tính) ----
+function donGia(d,m){const g=giaOf(d);if(g[m]!==undefined&&g[m]!=='')return +g[m];const x=xnMap()[m];return x?+(d.bang==='bs'?x.giabs:x.giany)||0:0}
+function tinhTien(d,xn){if(!d)return 0;const pk=pkgOf(d),goi=+d.goi||0;if(!goi)return xn.reduce((a,m)=>a+donGia(d,m),0);
+ return (pk.every(m=>xn.includes(m))?goi:pk.filter(m=>xn.includes(m)).reduce((a,m)=>a+donGia(d,m),0))+xn.filter(m=>!pk.includes(m)).reduce((a,m)=>a+donGia(d,m),0)}
+const xnBy=v=>{v=v.trim();const n=norm(v);return XN().find(x=>x.ma===v||norm(x.ma)===n)||XN().find(x=>norm(x.ten)===n)};
+const chipHtml=(arr,fn)=>arr.map(m=>`<span class="chip"><em>${esc(m)}</em>${esc(tenXn(m))}<i onclick="${fn}('${m}')">✕</i></span>`).join('');
+// ---- đợt ----
+function openDot(moi){const d=moi?null:dot();if(!moi&&!d)return alert('Chưa có đợt để sửa');editId=d?d.id:'';$('dotT').textContent=d?'Sửa đợt khám':'Tạo đợt khám mới';
+ $('cDv').value=d?d.dv:'';$('cDate').value=d?d.ngay:new Date().toISOString().slice(0,10);$('cBang').value=d?d.bang:'ny';$('cGoi').value=d&&+d.goi?d.goi:'';
+ pkgEdit=d?pkgOf(d):[];giaEdit=d?giaOf(d):{};drawPkg();drawDem();$('dotD').showModal()}
+function drawDem(){const nam=($('cDate').value||'').slice(2,4);$('cNam').textContent='20'+nam;$('cDem').value=ST.bodem[nam]||0}
+$('cDate').addEventListener('change',drawDem);
+function drawPkg(){$('cChips').innerHTML=chipHtml(pkgEdit,'rmPkg');const b=$('cBang').value,M=xnMap();
+ $('cGia').innerHTML=pkgEdit.map(m=>`<label>${esc(m)} ${esc(tenXn(m))}<input type="number" step="1000" data-m="${m}" value="${giaEdit[m]??((M[m]||{})[b==='bs'?'giabs':'giany']||0)}" oninput="giaEdit[this.dataset.m]=this.value"></label>`).join('')}
+function rmPkg(m){pkgEdit=pkgEdit.filter(x=>x!==m);drawPkg()}
+$('cXn').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();const x=xnBy(e.target.value);if(!x)return alert('Không có xét nghiệm này trong danh mục');if(!pkgEdit.includes(x.ma))pkgEdit.push(x.ma);e.target.value='';drawPkg()});
+async function saveDot(){const M=xnMap(),b=$('cBang').value;const gia={};pkgEdit.forEach(m=>{const v=giaEdit[m];const df=(M[m]||{})[b==='bs'?'giabs':'giany'];if(v!==undefined&&v!==''&&String(+v)!==String(+df))gia[m]=+v});
+ try{const j=await api({op:'dot',dot:{id:editId,dv:$('cDv').value.trim(),ngay:$('cDate').value,bang:b,goi:+$('cGoi').value||0,pkg:pkgEdit,gia}});pickDot(j.dotId);fillLists();$('dotD').close()}catch(e){alert(e.message)}}
+async function setDem(){if(!confirm('Đặt số thứ tự đã dùng = '+$('cDem').value+'? Code kế tiếp sẽ là số sau đó.'))return;try{await api({op:'bodem',nam:($('cDate').value||'').slice(2,4),so:+$('cDem').value});drawDem()}catch(e){alert(e.message)}}
+async function dongDot(){const d=dot();if(!d)return;if(!confirm('Kết thúc đợt '+d.dv+' '+d.ngay+'? Đã xuất Excel chưa? Dữ liệu vẫn lưu trên Google Sheet, chỉ ẩn khỏi app.'))return;try{await api({op:'dong',dot:d.id});DOT='';fillLists();render()}catch(e){alert(e.message)}}
+async function seedXn(){const D=(window.DM_MAC_DINH||{}).xn||[],G=window.GIA_XN||{ny:{},bs:{}};
+ const xn=D.map(x=>({ma:x.ma,ten:x.ten,nhom:x.nhom,giany:G.ny[x.ma]||0,giabs:G.bs[x.ma]||0}));try{await api({op:'seedxn',xn});alert('Đã nạp '+xn.length+' xét nghiệm');if(!ST.dots.length)openDot(true)}catch(e){alert(e.message)}}
+// ---- nhận mẫu ----
+function drawChips(){$('chips').innerHTML=chipHtml(cur,'rmXn');$('fTien').textContent=vnd(tinhTien(dot(),cur))}
+function rmXn(m){cur=cur.filter(x=>x!==m);drawChips()}
+$('xnin').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();const v=e.target.value.trim();if(!v)return addPerson();const x=xnBy(v);if(!x)return alert('Không có xét nghiệm này trong danh mục');
+ cur.includes(x.ma)?rmXn(x.ma):(cur.push(x.ma),drawChips());e.target.value=''});
+function checkDup(){const n=norm($('ten').value),y=$('ns').value;const d=n&&ST.mau.find(p=>p.dot===DOT&&norm(p.ten)===n&&p.ns===y);$('dup').textContent=d?'- Trùng người đã nhập, code '+d.code:''}
+function resetF(keepFocus){['ten','ns','gioi','sdt','mnv','bp','xnin'].forEach(i=>$(i).value='');$('dup').textContent='';pendingReq=null;const d=dot();cur=d?pkgOf(d):[];drawChips();if(!keepFocus)$('ten').focus()}
+async function addPerson(){if(busy||!ME||ME.vaitro==='xem')return;const d=dot();if(!d)return alert('Chưa có đợt khám đang mở');
+ const ten=$('ten').value.trim(),ns=$('ns').value,gioi=$('gioi').value;
+ if(!ten)return $('ten').focus();if(!/^(19|20)\d\d$/.test(ns)){alert('Năm sinh không hợp lệ');return $('ns').focus()}if(!gioi)return $('gioi').focus();
+ if(!cur.length)return alert('Chưa có xét nghiệm');if($('dup').textContent&&!confirm('Người này đã nhập rồi. Vẫn lưu thêm?'))return;
+ pendingReq=pendingReq||(Date.now().toString(36)+Math.random().toString(36).slice(2,8)); // gửi lại khi rớt mạng không bị cấp 2 code
+ busy=true;$('btnSave').disabled=true;$('btnSave').textContent='Đang cấp code...';
+ try{const j=await api({op:'add',dot:d.id,mau:{ten,ns:+ns,gioi,sdt:$('sdt').value.trim(),mnv:$('mnv').value.trim(),bp:$('bp').value.trim(),xn:cur,req:pendingReq}});
+  $('last').textContent=j.code;sync('Đã kết nối',true);resetF()}
+ catch(e){sync('Mất kết nối',false);alert('Chưa lưu được: '+e.message+'\nThông tin vẫn còn trên form, bấm Lưu lại khi có mạng (không bị cấp trùng code).')}
+ finally{busy=false;$('btnSave').disabled=false;$('btnSave').textContent='Lưu và cấp code (F2)'}}
+async function del(c){if(!confirm('Xóa code '+c+'? Code này bỏ trống, không cấp lại.'))return;try{await api({op:'xoa',code:c})}catch(e){alert(e.message)}}
+function render(){const d=dot();$('dinfo').textContent=d?`${d.dv} - ${d.ngay.split('-').reverse().join('/')}${+d.goi?' - gói '+vnd(d.goi)+' đ':''}`:'Chưa chọn đợt khám';
+ const L=ST.mau.filter(p=>p.dot===DOT);const nam=d?d.ngay.slice(2,4):'';
+ $('sN').textContent=L.length;$('sNext').textContent=d?nam+String((ST.bodem[nam]||0)+1).padStart(4,'0'):'-';
+ $('sT').textContent=L.reduce((a,p)=>a+p.xn.split(';').filter(Boolean).length,0);$('sM').textContent=vnd(L.reduce((a,p)=>a+(+p.tien||0),0));
+ const q=norm($('q').value);const V=L.filter(p=>!q||norm([p.ten,p.code,p.xn,p.nguoi].join(' ')).includes(q)).slice().reverse();
+ const can=p=>ME&&(ME.vaitro==='quanly'||(ME.vaitro==='nhap'&&p.nguoi===ME.ten));
+ $('tb').innerHTML=V.map(p=>`<tr><td class="code">${esc(p.code)}</td><td>${esc(p.gio)}</td><td>${esc(p.ten)}</td><td>${esc(p.ns)}</td><td>${esc(p.gioi)}</td><td>${esc(p.bp)}</td><td>${esc(p.xn.split(';').join(', '))}</td><td class="money">${vnd(p.tien)}</td><td>${esc(p.nguoi)}</td><td>${can(p)?`<button class="del" onclick="del('${p.code}')">Xóa</button>`:''}</td></tr>`).join('')}
+// ---- xuất file ----
+function dl(name,rows){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const t='﻿'+rows.map((r,i)=>r.map((v,j)=>i>0&&j===0&&v!==''?'="'+v+'"':q(v)).join(',')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download=name;a.click()}
+const fname=(k,d)=>`${k}_${norm(d.dv).replace(/[^a-z0-9]+/g,'-')}_${d.ngay}.csv`;
+// Mẫu import LIS (MauKSK.xls): sheet KSK, cột STT ID MANV HOTEN PHAI TUOI PHONGBAN DIACHI BACSI + mỗi XN một cột đánh X
+function lisMap(){try{return JSON.parse(localStorage.getItem('yct_lismap')||'{}')}catch(e){return{}}}
+function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(new Error('Thiếu file xlsx.full.min.js cạnh index.html'));document.head.appendChild(s)})}
+async function exportLIS(){const d=dot(),L=ST.mau.filter(p=>p.dot===DOT);if(!d||!L.length)return alert('Chưa có dữ liệu');
+ const mp=lisMap(),pk=pkgOf(d);let goiMa='';
+ if(pk.length){goiMa=prompt('Mã gói LIS cho gói mặc định của đợt này:',localStorage.getItem('yct_lisgoi_'+DOT)||'P_TV');if(goiMa===null)return;goiMa=goiMa.trim().toUpperCase()||'P_TV';localStorage.setItem('yct_lisgoi_'+DOT,goiMa)}
+ // người làm đủ gói: đánh X cột gói, XN thêm đánh riêng; không đủ gói: đánh từng XN lẻ
+ const rows=L.map(p=>{const xs=p.xn.split(';').filter(Boolean);const du=pk.length&&pk.every(m=>xs.includes(m));return{p,du,le:du?xs.filter(m=>!pk.includes(m)):xs}});
+ const used=[];rows.forEach(o=>o.le.forEach(m=>{if(!used.includes(m))used.push(m)}));
+ for(const m of used){if(!mp[m]){const v=prompt('Mã cột LIS cho xét nghiệm lẻ '+m+' - '+tenXn(m)+':',m);if(v===null)return;mp[m]=v.trim().toUpperCase()||m}}
+ localStorage.setItem('yct_lismap',JSON.stringify(mp));
+ const cols=[];if(rows.some(o=>o.du))cols.push(goiMa);used.forEach(m=>{if(!cols.includes(mp[m]))cols.push(mp[m])});
+ const phai=g=>/^n[uữ]/i.test(norm(g||''))||/^f/i.test(g||'')?'F':(g?'M':'');
+ const r=[['STT','ID','MANV','HOTEN','PHAI','TUOI','PHONGBAN','DIACHI','BACSI',...cols]];
+ rows.forEach(({p,du,le},i)=>{const xs=le.map(m=>mp[m]);if(du)xs.push(goiMa);r.push([i+1,String(p.code),p.mnv||'',p.ten,phai(p.gioi),+p.ns||p.ns,p.bp||'','','',...cols.map(c=>xs.includes(c)?'X':'')])});
+ try{await loadXLSX()}catch(e){return alert(e.message)}
+ const ws=XLSX.utils.aoa_to_sheet(r);for(let i=1;i<r.length;i++){const a=XLSX.utils.encode_cell({r:i,c:1});ws[a].t='s';ws[a].z='@'}
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'KSK');XLSX.writeFile(wb,fname('LIS',d).replace(/\.csv$/,'.xls'),{bookType:'biff8'})}
+function suaMaLIS(){const mp=lisMap();const t=prompt('Bảng mã LIS (mỗi cặp MãApp=MãLIS, cách nhau dấu phẩy):',Object.entries(mp).map(([a,b])=>a+'='+b).join(', '));if(t===null)return;
+ const o={};t.split(',').forEach(x=>{const[a,b]=x.split('=').map(y=>(y||'').trim());if(a&&b)o[a]=b.toUpperCase()});localStorage.setItem('yct_lismap',JSON.stringify(o));alert('Đã lưu '+Object.keys(o).length+' mã')}
+function exportTien(){const d=dot(),L=ST.mau.filter(p=>p.dot===DOT);if(!d||!L.length)return alert('Chưa có dữ liệu');const pk=pkgOf(d),goi=+d.goi||0;
+ const r=[['Code','HoTen','NamSinh','GioiTinh','BoPhan','XetNghiem','GoiTronGoi','XNThem','ThanhTien','NguoiNhap']];
+ L.forEach(p=>{const xs=p.xn.split(';').filter(Boolean);r.push([p.code,p.ten,p.ns,p.gioi,p.bp,xs.join(' + '),goi&&pk.every(m=>xs.includes(m))?goi:'',xs.filter(m=>!pk.includes(m)).join(' + '),+p.tien||0,p.nguoi])});
+ r.push(['','TỔNG '+L.length+' người','','','','','','',L.reduce((a,p)=>a+(+p.tien||0),0),'']);dl(fname('TienKham',d),r)}
+// ---- phím tắt ----
+const ORDER=['ten','ns','gioi','sdt','mnv','bp','xnin'];
+document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;
+ if(e.key==='F2'){e.preventDefault();addPerson()}else if(e.key==='Escape')resetF();
+ else if(e.key==='Enter'){const i=ORDER.indexOf(e.target.id);if(i>=0&&i<ORDER.length-1){e.preventDefault();$(ORDER[i+1]).focus()}}});
+$('cu').value=C.url||'';$('ck').value=C.key||'';
+if(!C.url)$('cfg').showModal();else if(!C.pin)$('login').showModal();else load();
+</script></body></html>
